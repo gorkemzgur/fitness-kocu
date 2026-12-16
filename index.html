@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fitness Koçu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#141415;--card:#19191b;--raised:#232325;--ink:#ededed;--on-ink:#141415;--ink2:#a1a1a6;--mut:#85858b;--line:rgba(237,237,237,.08);--line2:rgba(237,237,237,.16);--acc:#1f7a5c;--acc-t:#4cc38a;--acc-soft:#12261e;--warn:#e0915f;--warn-soft:#2a1d14;--track:#2c2c2f;--ease:cubic-bezier(.22,1,.36,1);--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light;--bg:#fafafa;--card:#fff;--raised:#f4f4f5;--ink:#171717;--on-ink:#fff;--ink2:#525252;--mut:#737373;--line:rgba(23,23,23,.08);--line2:rgba(23,23,23,.16);--acc-t:#1f7a5c;--acc-soft:#e8f3ee;--warn:#9a4a1a;--warn-soft:#fbf1ea;--track:#e4e4e7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/22px Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:840px;margin:0 auto;padding:32px 24px 64px}
+h1{font-size:18px;line-height:24px;font-weight:600;margin:0}
+h2{font-size:28px;line-height:32px;font-weight:500;margin:0 0 8px}
+h3{font-size:15px;line-height:22px;font-weight:500;margin:0}
+b{font-weight:500}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;gap:16px}
+.sub{color:var(--ink2);font-size:14px;line-height:20px}
+.card h2{font-size:20px;line-height:28px;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+label.f{display:block;font-weight:500;margin:24px 0 8px}label.f:first-child{margin-top:0}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;padding:9px 16px;border:1px solid var(--line2);border-radius:10px;cursor:pointer;background:var(--card);font-size:14px;line-height:20px;transition:background-color 150ms var(--ease),border-color 150ms var(--ease),color 150ms var(--ease)}
+.seg span:hover{background:var(--raised)}
+.seg input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.seg input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.hint{font-size:13px;line-height:20px;color:var(--mut);margin-top:8px}
+button{font:inherit;font-size:14px;line-height:20px;cursor:pointer;border-radius:10px;border:1px solid var(--line2);background:var(--card);padding:9px 16px;color:var(--ink);transition:background-color 150ms var(--ease),border-color 150ms var(--ease),color 150ms var(--ease),transform 150ms var(--ease)}
+button:hover{background:var(--raised)}
+button:active{transform:scale(.98)}
+button:focus-visible,a:focus-visible,.dh:focus-visible,input[type=checkbox]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:500}
+button.p:hover{background:#23896a}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+button.link{border:0;background:none;color:var(--mut);padding:4px 8px;text-decoration:underline;text-underline-offset:3px}
+button.link:hover{background:none;color:var(--ink)}
+.credit{font:400 12px/16px var(--mono);color:var(--mut);margin-right:8px}
+.profile{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--ink2);font-size:14px;line-height:20px}
+.profile b{color:var(--ink)}
+.weeks{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.weeks button{padding:7px 12px}
+.weeks button.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.cap{font:400 12px/16px var(--mono);color:var(--mut);margin-bottom:12px}
+.strip{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px;padding:16px 20px;border:1px solid var(--line);border-radius:16px;background:var(--card);margin:16px 0 24px}
+.strip .cap{grid-column:1/-1;margin:0 0 4px}
+.sd{display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;padding:4px 0;border-radius:10px;width:100%}
+.sd:hover{background:var(--raised)}
+.sc{height:56px;display:flex;align-items:flex-end;width:100%;justify-content:center}
+.sb{width:100%;max-width:40px;border-radius:6px;background:var(--track);transition:background-color 150ms var(--ease)}
+.sd.done .sb{background:var(--acc)}
+.sd.skip .sb{background:none;border:1px dashed var(--warn)}
+.sl{font:400 12px/16px var(--mono);color:var(--mut);text-align:center}
+.sl b{display:block;color:var(--ink);font-weight:500}
+.day{border:1px solid var(--line);border-radius:16px;background:var(--card);margin-bottom:12px;overflow:hidden}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;cursor:pointer;gap:12px;transition:background-color 150ms var(--ease)}
+.dh:hover{background:var(--raised)}
+.dh .r{display:flex;align-items:center;gap:12px}
+.chev{width:16px;height:16px;color:var(--mut);transition:transform 200ms var(--ease);flex:none}
+.day.open .chev{transform:rotate(180deg)}
+.badge{font:400 12px/16px var(--mono);padding:4px 8px;border-radius:6px;background:var(--raised);color:var(--mut);white-space:nowrap}
+.badge.done{background:var(--acc-soft);color:var(--acc-t)}.badge.skip{background:var(--warn-soft);color:var(--warn)}
+.db{padding:0 20px 20px;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;margin:8px 0 16px}
+td,th{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line);font-size:14px;line-height:20px;vertical-align:top}
+th{font:400 12px/16px var(--mono);color:var(--mut);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.n{white-space:nowrap}
+td.n .x{font:500 13px/20px var(--mono);font-variant-numeric:tabular-nums}
+td.rest{font:400 12px/20px var(--mono);color:var(--mut);white-space:nowrap}
+.dots{display:flex;gap:4px;margin-top:6px}
+.dots i{width:6px;height:6px;border-radius:50%;border:1px solid var(--line2);background:none}
+.dots i.on{background:var(--acc);border-color:var(--acc)}
+.tag{font-size:13px;line-height:20px;color:var(--mut)}
+.vid{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--acc-t);margin-left:8px;white-space:nowrap;text-decoration:none}
+.vid:hover{text-decoration:underline;text-underline-offset:3px}
+.vid svg{width:14px;height:14px}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:20px;height:20px;border:1px solid var(--line2);border-radius:6px;background:var(--card);cursor:pointer;margin:0;display:block;transition:background-color 150ms var(--ease),border-color 150ms var(--ease)}
+input[type=checkbox]:checked{background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--acc)}
+input[type=checkbox]:disabled{cursor:default;opacity:.6}
+.seg input[type=checkbox]{position:absolute;opacity:0;width:1px;height:1px}
+td:first-child{width:36px}
+.fb{background:var(--raised);border-radius:12px;padding:16px;margin-top:16px}
+.fb h3{margin-bottom:12px}.fb .seg span{padding:7px 12px}
+.card input[type=email],.card input[type=password]{width:100%;font:inherit;font-size:14px;line-height:20px;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;background:var(--card);color:var(--ink)}
+.card input[type=email]:focus-visible,.card input[type=password]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.fb textarea{width:100%;font:inherit;font-size:14px;line-height:20px;border:1px solid var(--line2);border-radius:8px;padding:8px 12px;margin-top:12px;resize:vertical;background:var(--card);color:var(--ink)}
+.fb textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.fb .row{margin-top:16px}.fb .lab{font-size:13px;line-height:20px;font-weight:500;color:var(--ink2);margin-bottom:8px}
+.note{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:12px 16px;font-size:14px;line-height:20px;margin-bottom:16px}
+.log{background:var(--acc-soft);border-radius:12px;padding:16px 20px;margin-bottom:16px;font-size:14px;line-height:20px}
+.log ul{margin:8px 0 0;padding-left:20px}
+.bar{height:4px;background:var(--track);border-radius:4px;overflow:hidden;margin:8px 0 24px}.bar i{display:block;height:100%;background:var(--acc);transition:width 300ms var(--ease)}
+#med{display:block;margin-top:16px}.hide{display:none!important}
+@media(max-width:480px){main{padding:24px 16px 48px}.dh{padding:12px 16px}.db{padding:0 16px 16px}td,th{padding:12px 4px}td.n,th:nth-child(3){padding-right:16px}h2{font-size:24px;line-height:28px}.strip{padding:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>Fitness Koçu</h1><div class="sub">Sana özel, her hafta güncellenen antrenman planı</div></div>
+  <div><span class="credit" id="cr"></span> <button class="link" id="theme" type="button"></button><button class="link" id="reset" hidden>Baştan başla</button><button class="link" id="logout" hidden>Çıkış</button></div>
+</header>
+<div id="app"></div>
+</main>
+
+<script src="engine.js"></script>
+<script>
+// ---------- Durum ----------
+const SV = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+const ICON = {chev:SV+' class="chev"><path d="M4 6l4 4 4-4"/></svg>', play:SV+'><circle cx="8" cy="8" r="6"/><path d="M6.8 5.9l3 2.1-3 2.1z"/></svg>'};
+const store = (()=>{try{localStorage.setItem('t','1');localStorage.removeItem('t');return localStorage}catch(e){let m={};return {getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=v},removeItem:k=>{delete m[k]}}}})();
+let S = null, KR = 0, USER = null;          // durum, kredi ve oturum sunucudan gelir
+let view = {week:null, open:null};
+const credits = () => KR;
+async function api(method, path, body){
+  const r = await fetch(path, {method, headers:{'Content-Type':'application/json'}, body: body&&JSON.stringify(body)});
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok){ if(r.status===401 && USER){ USER=null; S=null; renderLogin(); } throw new Error(d.hata||'Sunucu hatası'); }
+  return d;
+}
+let pending = Promise.resolve();            // kayıtlar sırayla gider, hafta geçişi hepsini bekler
+const save = () => { pending = pending.then(()=>api('PUT','/api/durum',{weeks:S.weeks})).catch(e=>alert('Kaydedilemedi: '+e.message)); };
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- Arayüz ----------
+function seg(name, opts, sel){
+  return `<div class="seg">${opts.map(([v,t])=>`<label><input type="radio" name="${name}" value="${v}" ${String(v)===String(sel)?'checked':''}><span>${t}</span></label>`).join('')}</div>`;
+}
+const applyTheme = t => { document.documentElement.dataset.theme=t; $('#theme').textContent = t==='dark'?'Açık tema':'Koyu tema'; };
+applyTheme(store.getItem('fitnessKocu.theme') ?? (matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));
+$('#theme').onclick = () => { const t = document.documentElement.dataset.theme==='dark'?'light':'dark'; store.setItem('fitnessKocu.theme',t); applyTheme(t); };
+const showCr = () => { $('#cr').textContent = USER ? credits()+' kredi' : ''; $('#logout').hidden = !USER; };
+function renderLogin(msg){
+  $('#reset').hidden = true; showCr();
+  $('#app').innerHTML = `<form class="card" id="login"><h2>Giriş yap</h2>
+    ${msg?`<div class="note" role="alert">${esc(msg)}</div>`:''}
+    <label class="f" for="em">E-posta</label><input id="em" name="eposta" type="email" required autocomplete="email">
+    <label class="f" for="pw">Parola</label><input id="pw" name="parola" type="password" required minlength="8" autocomplete="current-password">
+    <div class="hint">Yeni hesap için en az 8 karakterlik parola seç</div>
+    <div style="margin-top:24px;display:flex;gap:8px;flex-wrap:wrap"><button class="p" type="submit">Giriş yap</button><button type="button" id="signup">Kayıt ol</button></div></form>`;
+  const go = async path => {
+    const f = $('#login'); if(!f.reportValidity()) return;
+    try{ const d = await api('POST',path,{eposta:f.eposta.value,parola:f.parola.value}); USER=d.eposta; KR=d.kredi; await boot(); }
+    catch(e){ renderLogin(e.message); }
+  };
+  $('#login').onsubmit = ev => { ev.preventDefault(); go('/api/giris'); };
+  $('#signup').onclick = () => go('/api/kayit');
+}
+function renderSetup(){
+  showCr();
+  $('#reset').hidden = true;
+  $('#app').innerHTML = `<form class="card" id="setup">
+    <h2>Seni tanıyalım</h2>
+    <label class="f">Kondisyon seviyen</label>${seg('lvl',LV.map((t,i)=>[i,t]),0)}
+    <div class="hint">Başlangıç: düzenli spor yapmadın · Orta: 6+ ay düzenli · İleri: 2+ yıl deneyim</div>
+    <label class="f">Hedefin</label>${seg('goal',Object.entries(GOAL),'lose')}
+    <label class="f">Haftada kaç gün ayırabilirsin?</label>${seg('days',[2,3,4,5,6].map(d=>[d,d+' gün']),3)}
+    <label class="f">Elindeki ekipman</label>${seg('eq',EQ.map((t,i)=>[i,t]),0)}
+    <label class="f">Sakatlık / kısıtın var mı?</label>
+    <div class="seg">${LIMITS.map(r=>`<label><input type="checkbox" name="limit" value="${r}"><span>${r[0].toUpperCase()+r.slice(1)}</span></label>`).join('')}</div>
+    <div class="hint">İşaretlediğin kısıta uymayan egzersizler plana hiç girmez. Bel fıtığı için: Bel + Ayakta ağır</div>
+    <label class="note hide" id="med"><input type="checkbox" id="medok"> Sakatlığım/rahatsızlığım için bir doktor veya fizyoterapiste danıştım. Bu uygulama tıbbi tavsiye vermez, program tanı veya tedavi yerine geçmez; ağrı olursa antrenmanı bırakıp uzmana başvuracağım.</label>
+    <div style="margin-top:22px"><button class="p" type="submit" ${credits()<1?'disabled':''}>Planı oluştur · 1 kredi</button></div>
+  </form>`;
+  const med=$('#med'), ok=$('#medok');
+  $('#setup').onchange = () => { const on=!!document.querySelector('[name=limit]:checked'); med.classList.toggle('hide',!on); ok.required=on; };
+  $('#setup').onsubmit = async ev => {
+    ev.preventDefault();
+    const f = new FormData(ev.target);
+    const p = {lvl:+f.get('lvl'), goal:f.get('goal'), days:+f.get('days'), eq:+f.get('eq'), limits:f.getAll('limit')};
+    try{ const d = await api('POST','/api/plan',{profile:p}); S=d.S; KR=d.kredi; view={week:0,open:0}; render(); }
+    catch(e){ alert(e.message); }
+  };
+}
+function render(){
+  if(!S) return renderSetup();
+  showCr();
+  $('#reset').hidden = false;
+  const p=S.profile, wi = view.week ?? S.weeks.length-1, w=S.weeks[wi];
+  const isLast = wi===S.weeks.length-1;
+  const done = w.days.filter(d=>d.fb).length, pct = Math.round(done/w.days.length*100);
+  const decided = w.days.some(d=>d.fb && d.fb.status==='done');
+  $('#app').innerHTML = `
+  <div class="card">
+    <div class="profile"><b>${GOAL[p.goal]}</b><span>${LV[p.lvl]}</span><span>Haftada ${p.days} gün</span><span>${EQ[p.eq]}</span></div>${(p.limits||[]).length?`<div class="tag">Kısıt: ${p.limits.join(', ')}</div>`:''}
+  </div>
+  <div class="weeks">${S.weeks.map((x,i)=>`<button data-w="${i}" class="${i===wi?'on':''}">Hafta ${x.n}${x.deload?' (hafif)':''}</button>`).join('')}</div>
+  ${w.log.length?`<div class="log"><b>Bu hafta neler değişti?</b><ul>${w.log.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`:''}
+  ${w.deload?'<div class="note">Toparlanma haftası: hacim bilinçli olarak düşük. Bu da planın parçası.</div>':''}
+  ${w.odak?`<h2>${esc(w.odak)}</h2>`:''}${hasPain(w,wi)?'<div class="note">Ağrı bildirdin. Ağrı sürüyorsa antrenmanı bırak ve bir doktor veya fizyoterapiste danış. Plan, bildirdiğin bölgeleri yormayacak şekilde ayarlandı, tıbbi tavsiye değildir.</div>':(p.limits||[]).length?'<div class="note">Bu plan sağlık kısıtlarına göre hazırlandı, tıbbi tavsiye değildir. Ağrı hissedersen bırak ve bir uzmana danış.</div>':''}
+  <div class="sub">${done}/${w.days.length} antrenman geri bildirimi verildi</div>
+  <div class="bar"><i style="width:${pct}%"></i></div>
+  ${stripHTML(w)}
+  ${w.days.map((d,i)=>dayHTML(d,i,wi)).join('')}
+  ${isLast?`<div class="card" style="margin-top:18px">
+    <h3>Haftayı kapat</h3>
+    <p class="sub" style="margin:4px 0 12px">Geri bildirimlerine göre ${w.n+1}. haftayı hazırlarım. ${decided?'':'En az bir antrenmanı tamamlayıp geri bildirim vermelisin.'}</p>
+    <button class="p" id="next" ${decided&&credits()>0?'':'disabled'}>Sonraki haftayı oluştur · 1 kredi</button></div>`:''}`;
+  document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{view={week:+b.dataset.w,open:null};render();});
+  const toggle = i => { view.open = view.open===i?null:i; render(); };
+  document.querySelectorAll('.dh').forEach(h=>{ h.onclick=()=>toggle(+h.dataset.d); h.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggle(+h.dataset.d); } }; });
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ view.open=+b.dataset.s; render(); document.querySelectorAll('.day')[+b.dataset.s].scrollIntoView({behavior:'smooth',block:'start'}); });
+  const nx=$('#next'); if(nx) nx.onclick=async()=>{ nx.disabled=true; try{ await pending; const d=await api('POST','/api/hafta/sonraki'); S=d.S; KR=d.kredi; view={week:S.weeks.length-1,open:0}; render(); scrollTo(0,0); }catch(e){ alert(e.message); render(); } };
+  document.querySelectorAll('form.fbf').forEach(f=>f.onsubmit=ev=>saveFb(ev,wi));
+  document.querySelectorAll('[data-tick]').forEach(c=>c.onchange=()=>{ const [i,k]=c.dataset.tick.split(':'); w.days[+i].ex[+k].done=c.checked; save(); render(); });
+  document.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>{ w.days[+b.dataset.skip].fb={status:'skip'}; save(); render(); });
+  document.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{ w.days[+b.dataset.undo].fb=null; save(); render(); });
+}
+const hasPain = (w,wi) => [w, S.weeks[wi-1]].some(x=>x&&x.days.some(d=>d.fb&&d.fb.status==='done'&&d.fb.pain.length));
+const ABBR = {Pazartesi:'Pzt',Salı:'Sal',Çarşamba:'Çar',Perşembe:'Per',Cuma:'Cum',Cumartesi:'Cmt'};
+function stripHTML(w){
+  const tot = w.days.map(d=>d.ex.reduce((a,x)=>a+x.sets,0)), mx = Math.max(...tot);
+  return `<div class="strip" style="--n:${w.days.length}"><div class="cap">Günlük set hacmi</div>${w.days.map((d,i)=>{
+    const st = d.fb?(d.fb.status==='done'?'done':'skip'):'';
+    return `<button type="button" class="sd ${st}" data-s="${i}" aria-label="${esc(d.gun||'Gün '+(i+1))}, ${tot[i]} set"><span class="sc"><span class="sb" style="height:${Math.max(8,Math.round(tot[i]/mx*56))}px"></span></span><span class="sl"><b>${esc(ABBR[d.gun]||'G'+(i+1))}</b>${tot[i]} set</span></button>`;}).join('')}</div>`;
+}
+function dayHTML(d,i,wi){
+  const open = view.open===i, editable = wi===S.weeks.length-1, short = d.ex.length<3;
+  const st = d.fb ? (d.fb.status==='done'?'<span class="badge done">Tamamlandı</span>':'<span class="badge skip">Atlandı</span>') : '<span class="badge">Bekliyor</span>';
+  let body='';
+  if(open){
+    body = `<div class="db">${short?'<div class="note" style="margin-top:16px">Bu gün, kısıtların ve ağrı bildirimin yüzünden kısa kaldı. Uygun hareket bulunamadı, gün hafif geçsin ve ağrı varsa dinlen.</div>':''}<table><tr><th></th><th>Egzersiz</th><th>Set × tekrar</th><th>Dinlenme</th></tr>
+      ${d.ex.map((x,k)=>{const e=byId[x.id];return `<tr><td><input type="checkbox" data-tick="${i}:${k}" ${x.done?'checked':''} ${editable?'':'disabled'} aria-label="${esc(e.ad)} tamamlandı"></td><td>${esc(e.ad)} <a class="vid" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.ad.replace(/\(.*?\)/g,'').trim()+' doğru form nasıl yapılır')}">${ICON.play}Form videosu</a>${x.not?`<div class="tag">${esc(x.not)}</div>`:''}</td><td class="n"><span class="x">${x.sets} × ${x.reps}${e.timed?' sn':''}</span><div class="dots" aria-hidden="true">${Array.from({length:x.sets},()=>`<i class="${x.done?'on':''}"></i>`).join('')}</div></td><td class="rest">${x.rest} sn</td></tr>`}).join('')}</table>
+      <div class="tag"><b>Isınma:</b> ${esc(d.isinma||'5 dk hafif tempo + eklem mobilitesi')}<br><b>Soğuma:</b> ${esc(d.soguma||'5 dk yürüyüş + esneme')}</div>
+      ${!editable?(d.fb&&d.fb.status==='done'?fbSummary(d.fb):''):
+        d.fb ? `${d.fb.status==='done'?fbSummary(d.fb):''}<button class="link" data-undo="${i}">Geri bildirimi düzenle</button>` : fbForm(i)}
+    </div>`;
+  }
+  return `<div class="day ${open?'open':''}"><div class="dh" data-d="${i}" tabindex="0" role="button" aria-expanded="${open}"><div><h3>${d.gun?esc(d.gun)+' · ':'Gün '+(i+1)+' · '}${esc(d.name)}</h3><div class="tag">${d.kas?esc(d.kas)+' · ':''}${d.ex.filter(x=>x.done).length}/${d.ex.length} tamamlandı${short?' · kısıtlar nedeniyle kısa':''}</div></div><div class="r">${st}${ICON.chev}</div></div>${body}</div>`;
+}
+const fbSummary = fb => `<div class="fb"><b>${RATES.find(r=>r[0]===fb.rate)[1]}</b>${fb.pain.length?` · ağrı: ${fb.pain.join(', ')}`:''}${fb.note?`<div class="tag">${esc(fb.note)}</div>`:''}</div>`;
+function fbForm(i){
+  return `<form class="fb fbf" data-i="${i}"><h3>Antrenman nasıldı?</h3>
+    <div class="row"><div class="lab">Zorluk</div>${seg('rate'+i,RATES,2).replace(/name="rate\d+"/g,'name="rate"')}</div>
+    <div class="row"><div class="lab">Ağrı / rahatsızlık hissettiğin bölge (varsa)</div>
+      <div class="seg">${REGIONS.map(r=>`<label><input type="checkbox" name="pain" value="${r}"><span>${r[0].toUpperCase()+r.slice(1)}</span></label>`).join('')}</div></div>
+    <textarea name="note" rows="2" placeholder="Not, örn: Göğüs günü çok zorladı"></textarea>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="p" type="submit">Kaydet</button><button type="button" data-skip="${i}">Bu antrenmanı yapmadım</button></div></form>`;
+}
+function saveFb(ev,wi){
+  ev.preventDefault();
+  const f=new FormData(ev.target), i=+ev.target.dataset.i;
+  S.weeks[wi].days[i].fb={status:'done', rate:+f.get('rate'), pain:f.getAll('pain'), note:f.get('note').trim()};
+  save(); view.open = S.weeks[wi].days.findIndex(d=>!d.fb); render();
+}
+$('#reset').onclick=async()=>{ if(confirm('Tüm plan ve geçmiş silinecek. Emin misin?')){ try{ await pending; await api('POST','/api/sifirla'); S=null; view={week:null,open:null}; render(); }catch(e){ alert(e.message); } } };
+$('#logout').onclick=async()=>{ try{ await api('POST','/api/cikis'); }catch(e){} USER=null; S=null; renderLogin(); };
+async function boot(){
+  try{ const d = await api('GET','/api/durum'); USER=d.eposta; KR=d.kredi; S=d.S; view={week:null,open:S?0:null}; render(); }
+  catch(e){ renderLogin(USER===null && /fetch|Failed/i.test(e.message) ? 'Sunucuya ulaşılamıyor. Terminalde node server.js çalıştırıp http://127.0.0.1:3000 adresini aç' : undefined); }
+}
+boot();
+</script>
+</body>
+</html>
