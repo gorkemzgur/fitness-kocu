@@ -123,7 +123,10 @@ async function api(method, path, body){
   return d;
 }
 let pending = Promise.resolve();            // kayıtlar sırayla gider, hafta geçişi hepsini bekler
-const save = () => { pending = pending.then(()=>api('PUT','/api/durum',{weeks:S.weeks})).catch(e=>alert('Kaydedilemedi: '+e.message)); };
+const save = () => { pending = pending.then(()=>api('PUT','/api/durum',{weeks:S.weeks})).catch(async e=>{
+  alert('Kaydedilemedi: '+e.message);
+  try{ const d=await api('GET','/api/durum'); S=d.S; KR=d.kredi; render(); }catch(_){}   // ekran sunucudan farklı kalmasın
+}); };
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -207,7 +210,15 @@ function render(){
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ view.open=+b.dataset.s; render(); document.querySelectorAll('.day')[+b.dataset.s].scrollIntoView({behavior:'smooth',block:'start'}); });
   const nx=$('#next'); if(nx) nx.onclick=async()=>{ nx.disabled=true; try{ await pending; const d=await api('POST','/api/hafta/sonraki'); S=d.S; KR=d.kredi; view={week:S.weeks.length-1,open:0}; render(); scrollTo(0,0); }catch(e){ alert(e.message); render(); } };
   document.querySelectorAll('form.fbf').forEach(f=>f.onsubmit=ev=>saveFb(ev,wi));
-  document.querySelectorAll('[data-tick]').forEach(c=>c.onchange=()=>{ const [i,k]=c.dataset.tick.split(':'); w.days[+i].ex[+k].done=c.checked; save(); render(); });
+  document.querySelectorAll('[data-tick]').forEach(c=>c.onchange=()=>{
+    const [i,k]=c.dataset.tick.split(':'); w.days[+i].ex[+k].done=c.checked; save();
+    const f=document.querySelector('form.fbf'), keep=f&&new FormData(f);          // yazılan not ve seçimler render'da silinmesin
+    render();
+    const nf=document.querySelector('form.fbf');
+    if(keep&&nf){ const r=nf.querySelector(`[name=rate][value="${keep.get('rate')}"]`); if(r) r.checked=true;
+      keep.getAll('pain').forEach(v=>{ const x=nf.querySelector(`[name=pain][value="${v}"]`); if(x) x.checked=true; }); nf.note.value=keep.get('note'); }
+    const again=document.querySelector(`[data-tick="${c.dataset.tick}"]`); if(again) again.focus();
+  });
   document.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>{ w.days[+b.dataset.skip].fb={status:'skip'}; save(); render(); });
   document.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{ w.days[+b.dataset.undo].fb=null; save(); render(); });
 }

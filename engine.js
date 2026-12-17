@@ -130,10 +130,11 @@ function toSchema(w,p,log){
         kas_grubu: uniq(pats.map(t=>PL[t])).join(' & '),
         isinma: '5 dk hafif tempo kardiyo + '+(lower?'kalça ve ayak bileği mobilitesi':'omuz ve kürek çevirme'),
         soguma: '5 dk yürüyüş + çalışılan kasları 20-30 sn esnetme',
-        hareketler: d.ex.map(x=>{const e=byId[x.id];return {ad:e.ad,set:x.sets,tekrar:range(x,e),dinlenme_sn:x.rest,not:x.not||CUE[e.pat]};})
+        hareketler: d.ex.map(x=>{const e=byId[x.id];return {ad:e.ad,set:x.sets,tekrar:range(x,e),dinlenme_sn:x.rest,not:x.not||CUE[e.pat],...(x.baseSets&&{temel_set:x.baseSets})};})
       };})
   });
 }
+const isInt6 = v => Number.isInteger(v) && v>=1 && v<=6;
 function fromSchema(json,p,n,prev){
   const o=JSON.parse(json), plan=o.gunluk_plan;
   if(!Array.isArray(plan)||plan.length!==p.days) throw new Error('gün sayısı');
@@ -142,7 +143,7 @@ function fromSchema(json,p,n,prev){
     ex:g.hareketler.map(h=>{
       const e=EX.find(e=>e.ad===h.ad); if(!e) throw new Error('bilinmeyen hareket: '+h.ad);
       const x={id:e.id, sets:+h.set, reps:parseInt(h.tekrar), rest:+h.dinlenme_sn, b:prescribe(e,p).reps, not:h.not};
-      if(deload){ const q=prev&&prev.days.flatMap(d=>d.ex).find(y=>y.id===e.id); x.baseSets=x.sets>2?x.sets+1:(q?q.sets:2); }
+      if(deload){ const q=prev&&prev.days.flatMap(d=>d.ex).find(y=>y.id===e.id); x.baseSets=isInt6(h.temel_set)?h.temel_set:(q?(q.baseSets??q.sets):x.sets+1); }
       return x;})}));
   return {n, deload, odak:o.haftalik_odak, log:o.degisiklikler||[], days};
 }
@@ -166,8 +167,11 @@ function ask(call, fallback, p, avoid, n, prev){
 const MUSCLE = {göğüs:['push'],omuz:['shoulder'],sırt:['pull'],kürek:['pull'],bacak:['squat','lunge','hinge'],kol:['arms'],karın:['core']};
 function noteRate(note){
   const t=(note||'').toLocaleLowerCase('tr');
-  const pats=Object.entries(MUSCLE).filter(([k])=>t.includes(k)).flatMap(([,v])=>v);
-  const rate = /çok (zor|ağır)|bitti/.test(t)?4 : /zor|ağır|yordu/.test(t)?3 : /kolay|hafif/.test(t)?1 : 0;
+  const W='[a-zçğıöşüâ]*', B='(^|[^a-zçğıöşüâ])';   // \b Türkçe harflerde çalışmaz
+  const pats=Object.entries(MUSCLE).filter(([k])=>new RegExp(B+k+(k==='kol'?'(?!ay)':'')).test(t)).flatMap(([,v])=>v);
+  const rate = new RegExp(`(zor|ağır)${W}\\s+değil|zorlanma|zorlamadı|hiç (zor|ağır)`).test(t)?1
+    : new RegExp(`(kolay|hafif)${W}\\s+değil`).test(t)?3
+    : /çok (zor|ağır)|bitti/.test(t)?4 : /zor|ağır|yordu/.test(t)?3 : /kolay|hafif/.test(t)?1 : 0;
   return pats.length&&rate ? {pats,rate} : null;
 }
 
@@ -243,4 +247,4 @@ function nextWeek(S){
 }
 
 
-if(typeof module!=='undefined') module.exports={EX,byId,REGIONS,LIMITS,buildWeek,nextWeek,ask,llm,valid};
+if(typeof module!=='undefined') module.exports={EX,byId,REGIONS,LIMITS,buildWeek,nextWeek,ask,llm,valid,noteRate,toSchema,fromSchema};

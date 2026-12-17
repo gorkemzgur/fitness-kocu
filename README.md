@@ -9,7 +9,7 @@ Kişiye özel haftalık antrenman planı üretir. Her antrenman sonrası verilen
 
 ## Çalıştırma
 
-Node.js 22.13 veya üstü gerekir (`node:sqlite` kullanılır). Bağımlılık yoktur.
+Node.js 22.13 veya üstü gerekir (`node:sqlite` kullanılır); yalnızca Node 26 ile denendi. Bağımlılık yoktur.
 
 ```
 node server.js

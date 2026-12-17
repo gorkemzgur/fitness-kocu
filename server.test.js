@@ -80,3 +80,32 @@ test('kayıt, plan, geri bildirim, sonraki hafta ve kredi', async () => {
     assert.equal((await call('GET', '/api/durum')).body.S, null);
   } finally { server.close(); }
 });
+
+test('bozuk gövde 500 değil 400 döner', async () => {
+  const { server, call } = await boot();
+  const raw = async (path, body) => (await fetch(`http://127.0.0.1:${server.address().port}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })).status;
+  try {
+    for (const body of ['null', '[]', '5', '"x"']) {
+      assert.equal(await raw('/api/kayit', body), 400);
+      assert.equal(await raw('/api/giris', body), 400);
+    }
+    await call('POST', '/api/kayit', { eposta: 'a@b.co', parola: 'uzunparola1' });
+    await call('POST', '/api/plan', { profile: { lvl: 0, goal: 'lose', days: 2, eq: 0, limits: [] } });
+    const S = (await call('GET', '/api/durum')).body.S;
+    S.weeks[0].days[0].ex[0] = null;
+    assert.equal((await call('PUT', '/api/durum', S)).status, 400);
+    assert.equal((await call('PUT', '/api/durum', null)).status, 400);
+  } finally { server.close(); }
+});
+
+test('giriş denemeleri sınırlanır ve güvenlik başlıkları vardır', async () => {
+  const { server, call } = await boot();
+  try {
+    await call('POST', '/api/kayit', { eposta: 'a@b.co', parola: 'uzunparola1' });
+    for (let k = 0; k < 10; k++) assert.equal((await call('POST', '/api/giris', { eposta: 'a@b.co', parola: 'yanlis-parola' + k })).status, 401);
+    assert.equal((await call('POST', '/api/giris', { eposta: 'a@b.co', parola: 'uzunparola1' })).status, 429);   // doğru parola bile engelli
+    const r = await fetch(`http://127.0.0.1:${server.address().port}/`);
+    assert.match(r.headers.get('content-security-policy'), /default-src 'self'/);
+    assert.equal(r.headers.get('x-frame-options'), 'DENY');
+  } finally { server.close(); }
+});
