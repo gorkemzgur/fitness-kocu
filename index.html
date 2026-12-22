@@ -84,8 +84,8 @@ input[type=checkbox]:disabled{cursor:default;opacity:.6}
 td:first-child{width:36px}
 .fb{background:var(--raised);border-radius:12px;padding:16px;margin-top:16px}
 .fb h3{margin-bottom:12px}.fb .seg span{padding:7px 12px}
-.card input[type=email],.card input[type=password]{width:100%;font:inherit;font-size:14px;line-height:20px;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;background:var(--card);color:var(--ink)}
-.card input[type=email]:focus-visible,.card input[type=password]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.card input[type=email],.card input[type=password],.card input[type=text]{width:100%;font:inherit;font-size:14px;line-height:20px;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;background:var(--card);color:var(--ink)}
+.card input[type=email]:focus-visible,.card input[type=password]:focus-visible,.card input[type=text]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .fb textarea{width:100%;font:inherit;font-size:14px;line-height:20px;border:1px solid var(--line2);border-radius:8px;padding:8px 12px;margin-top:12px;resize:vertical;background:var(--card);color:var(--ink)}
 .fb textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .fb .row{margin-top:16px}.fb .lab{font-size:13px;line-height:20px;font-weight:500;color:var(--ink2);margin-bottom:8px}
@@ -145,14 +145,17 @@ function renderLogin(msg){
     <label class="f" for="em">E-posta</label><input id="em" name="eposta" type="email" required autocomplete="email">
     <label class="f" for="pw">Parola</label><input id="pw" name="parola" type="password" required minlength="8" autocomplete="current-password">
     <div class="hint">Yeni hesap için en az 8 karakterlik parola seç</div>
+    <label class="f" for="dk">Davet kodu</label><input id="dk" name="davet" type="text" autocomplete="off" aria-describedby="dkh">
+    <div class="hint" id="dkh">Yalnızca kayıt olurken gerekir</div>
     <div style="margin-top:24px;display:flex;gap:8px;flex-wrap:wrap"><button class="p" type="submit">Giriş yap</button><button type="button" id="signup">Kayıt ol</button></div></form>`;
   const go = async path => {
     const f = $('#login'); if(!f.reportValidity()) return;
-    try{ const d = await api('POST',path,{eposta:f.eposta.value,parola:f.parola.value}); USER=d.eposta; KR=d.kredi; await boot(); }
+    try{ const d = await api('POST',path,{eposta:f.eposta.value,parola:f.parola.value,davet:f.davet.value}); USER=d.eposta; KR=d.kredi; await boot(); }
     catch(e){ renderLogin(e.message); }
   };
   $('#login').onsubmit = ev => { ev.preventDefault(); go('/api/giris'); };
-  $('#signup').onclick = () => go('/api/kayit');
+  $('#login [type=submit]').onclick = () => { $('#dk').required = false; };
+  $('#signup').onclick = () => { $('#dk').required = true; go('/api/kayit'); };
 }
 function renderSetup(){
   showCr();

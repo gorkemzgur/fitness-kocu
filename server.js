@@ -8,7 +8,8 @@ const E = require('./engine.js');
 
 const START_CREDITS = 5, SESSION_DAYS = 30;
 
-function createServer(dbFile = path.join(__dirname, 'data', 'fitness.db')) {
+// davet: kayıt için gereken kod; verilmezse kayıt kapalıdır.
+function createServer(dbFile = path.join(__dirname, 'data', 'fitness.db'), davet) {
   if (dbFile !== ':memory:') fs.mkdirSync(path.dirname(dbFile), { recursive: true });
   const db = new DatabaseSync(dbFile);
   db.exec(`
@@ -127,9 +128,11 @@ function createServer(dbFile = path.join(__dirname, 'data', 'fitness.db')) {
   // ---- uç noktalar ----
   const routes = {
     'POST /api/kayit': async (req, res) => {
-      const { eposta, parola } = await readJson(req);
+      const { eposta, parola, davet: kod } = await readJson(req);
       if (tooMany('kayit:' + ip(req), 10)) throw new HttpError(429, 'Çok fazla deneme, sonra tekrar dene');
       hit('kayit:' + ip(req), 3600e3);
+      // e-posta kontrolünden önce: kodu bilmeyen, hangi adresin kayıtlı olduğunu da öğrenemez
+      if (!davet || typeof kod !== 'string' || tokenHash(kod) !== tokenHash(davet)) throw new HttpError(403, 'Davet kodu geçersiz');
       const mail = cleanMail(eposta);
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail) || typeof parola !== 'string' || parola.length < 8) throw new HttpError(400, 'Geçerli e-posta ve en az 8 karakterlik parola gerekli');
       if (q.userByEmail.get(mail)) throw new HttpError(409, 'Bu e-posta zaten kayıtlı');
@@ -226,5 +229,9 @@ module.exports = { createServer };
 
 if (require.main === module) {
   const port = +process.env.PORT || 3000;
-  createServer().listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}`));
+  const davet = process.env.DAVET_KODU || crypto.randomBytes(9).toString('base64url');
+  createServer(undefined, davet).listen(port, '127.0.0.1', () => {
+    console.log(`http://127.0.0.1:${port}`);
+    if (!process.env.DAVET_KODU) console.log(`Davet kodu (bu çalıştırma için): ${davet}`);
+  });
 }

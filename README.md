@@ -15,7 +15,13 @@ Node.js 22.13 veya üstü gerekir (`node:sqlite` kullanılır); yalnızca Node 2
 node server.js
 ```
 
-Sonra http://127.0.0.1:3000 adresini aç. Test için:
+Sonra http://127.0.0.1:3000 adresini aç. Kayıt olmak için davet kodu gerekir; sunucu her açılışta rastgele bir kod üretip terminale yazar. Kalıcı bir kod için (PowerShell):
+
+```
+$env:DAVET_KODU = "uzun-ve-tahmin-edilemez-bir-kod"; node server.js
+```
+
+Kodu bilen herkes 5 kredili hesap açabilir; sızarsa değiştir. Mevcut hesapların girişi etkilenmez. Test için:
 
 ```
 node --test server.test.js

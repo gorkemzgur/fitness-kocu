@@ -3,11 +3,12 @@ const assert = require('node:assert/strict');
 const { createServer } = require('./server.js');
 
 async function boot() {
-  const server = createServer(':memory:');
+  const server = createServer(':memory:', 'test-davet');
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   let cookie = '';
   const call = async (method, path, body) => {
+    if (path === '/api/kayit') body = { davet: 'test-davet', ...body };
     const r = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(cookie && { Cookie: cookie }) }, body: body && JSON.stringify(body) });
     const sc = r.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
     return { status: r.status, body: await r.json().catch(() => null) };
@@ -166,4 +167,21 @@ test('başarılı girişler de IP sınırına sayılır', async () => {
     assert.equal((await call('POST', '/api/giris', u)).status, 429);
     assert.equal((await call('GET', '/api/durum')).status, 200);   // açık oturum etkilenmez
   } finally { server.close(); }
+});
+
+test('davet kodu olmadan kayıt yapılamaz', async () => {
+  const { server, call } = await boot();
+  const u = { eposta: 'a@b.co', parola: 'uzunparola1' };
+  try {
+    for (const davet of [undefined, null, '', 'yanlis', ['test-davet']]) assert.equal((await call('POST', '/api/kayit', { ...u, davet })).status, 403);
+    assert.equal((await call('POST', '/api/giris', u)).status, 401);   // hesap oluşmadı
+    assert.equal((await call('POST', '/api/kayit', u)).status, 201);
+    assert.equal((await call('POST', '/api/kayit', { ...u, davet: 'yanlis' })).status, 403);   // 409 ile kayıtlı adres belli olmaz
+  } finally { server.close(); }
+  const kapali = createServer(':memory:');
+  await new Promise(r => kapali.listen(0, '127.0.0.1', r));
+  try {
+    for (const davet of [undefined, '', 'undefined'])
+      assert.equal((await fetch(`http://127.0.0.1:${kapali.address().port}/api/kayit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...u, davet }) })).status, 403);
+  } finally { kapali.close(); }
 });
