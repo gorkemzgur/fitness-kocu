@@ -140,12 +140,13 @@ function createServer(dbFile = path.join(__dirname, 'data', 'fitness.db')) {
     'POST /api/giris': async (req, res) => {
       const { eposta, parola } = await readJson(req);
       const mail = cleanMail(eposta), addr = ip(req);
-      // aynı IP'den tek hesaba, IP'nin toplamına ve hesaba tüm IP'lerden gelen yanlış denemeler
+      // aynı IP'den tek hesaba yanlış, IP'nin toplam (başarılı dahil) ve hesaba tüm IP'lerden gelen yanlış denemeler
       const limits = [['giris:' + addr + ' ' + mail, 10], ['giris:' + addr, 50], ['hesap:' + mail, 50]];
       if (limits.some(([key, max]) => tooMany(key, max))) throw new HttpError(429, 'Çok fazla deneme, 15 dakika sonra tekrar dene');
       const u = q.userByEmail.get(mail);
       const ok = checkPw(typeof parola === 'string' ? parola : '', u ? u.parola : DUMMY);   // kullanıcı yokken de aynı süre harcanır
       if (!u || !ok) { limits.forEach(([key]) => hit(key, 900e3)); throw new HttpError(401, 'E-posta veya parola hatalı'); }
+      hit('giris:' + addr, 900e3);   // scryptSync her girişte sunucuyu durdurur; asenkron yapılırsa sayaç hash'ten önce artmalı
       startSession(res, u.id);
       send(res, 200, { eposta: u.eposta, kredi: u.kredi });
     },

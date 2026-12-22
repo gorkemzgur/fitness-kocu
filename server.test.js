@@ -156,3 +156,14 @@ test('giriş sınırı hesap ve IP bazında ayrı işler', async () => {
     assert.equal(await login('c@d.co', 'uzunparola2', '4.4.4.4'), 429);
   } finally { if (old === undefined) delete process.env.PROXY; else process.env.PROXY = old; server.close(); }
 });
+
+test('başarılı girişler de IP sınırına sayılır', async () => {
+  const { server, call } = await boot();
+  const u = { eposta: 'a@b.co', parola: 'uzunparola1' };
+  try {
+    await call('POST', '/api/kayit', u);
+    for (let k = 0; k < 50; k++) assert.equal((await call('POST', '/api/giris', u)).status, 200);
+    assert.equal((await call('POST', '/api/giris', u)).status, 429);
+    assert.equal((await call('GET', '/api/durum')).status, 200);   // açık oturum etkilenmez
+  } finally { server.close(); }
+});
