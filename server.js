@@ -92,7 +92,8 @@ function createServer(dbFile = path.join(__dirname, 'data', 'fitness.db'), davet
     const token = crypto.randomBytes(32).toString('hex');
     db.prepare('DELETE FROM oturumlar WHERE bitis < ?').run(Date.now());
     q.addSession.run(tokenHash(token), userId, Date.now() + SESSION_DAYS * 864e5);
-    res.setHeader('Set-Cookie', `oturum=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}${process.env.HTTPS ? '; Secure' : ''}`);
+    // Secure her zaman açık: Chrome ve Firefox bunu http://127.0.0.1 üzerinde de kabul eder
+    res.setHeader('Set-Cookie', `oturum=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}`);
   }
   const cookieToken = req => (/(?:^|;\s*)oturum=([0-9a-f]{64})/.exec(req.headers.cookie || '') || [])[1];
   const currentUser = req => {
@@ -155,7 +156,7 @@ function createServer(dbFile = path.join(__dirname, 'data', 'fitness.db'), davet
     },
     'POST /api/cikis': async (req, res) => {
       const t = cookieToken(req); if (t) q.delSession.run(tokenHash(t));
-      res.setHeader('Set-Cookie', 'oturum=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
+      res.setHeader('Set-Cookie', 'oturum=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0');
       send(res, 200, {});
     },
     'GET /api/durum': async (req, res, u) => { const s = loadState(u.id); send(res, 200, { eposta: u.eposta, kredi: u.kredi, S: s && s.S }); },

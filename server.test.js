@@ -108,6 +108,11 @@ test('giriş denemeleri sınırlanır ve güvenlik başlıkları vardır', async
     const r = await fetch(`http://127.0.0.1:${server.address().port}/`);
     assert.match(r.headers.get('content-security-policy'), /default-src 'self'/);
     assert.equal(r.headers.get('x-frame-options'), 'DENY');
+    for (const [path, body, code] of [['kayit', { eposta: 'e@f.co', parola: 'uzunparola1', davet: 'test-davet' }, 201], ['giris', { eposta: 'e@f.co', parola: 'uzunparola1' }, 200], ['cikis', {}, 200]]) {
+      const c = await fetch(`http://127.0.0.1:${server.address().port}/api/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      assert.equal(c.status, code);
+      assert.match(c.headers.get('set-cookie'), /^oturum=.*; HttpOnly; Secure; SameSite=Lax/);
+    }
   } finally { server.close(); }
 });
 

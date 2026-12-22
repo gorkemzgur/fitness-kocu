@@ -27,7 +27,7 @@ Kodu bilen herkes 5 kredili hesap açabilir; sızarsa değiştir. Mevcut hesapla
 node --test server.test.js
 ```
 
-İnternete açarken HTTPS arkasında `HTTPS=1` (çereze `Secure` ekler) ver. Sunucunun önünde tek bir ters proxy varsa `PROXY=1` de ver; hız sınırı istemci IP'sini proxy'nin `X-Forwarded-For` başlığından okur. Proxy yoksa `PROXY` verme, başlık taklit edilebilir.
+Oturum çerezi her zaman `Secure` gönderilir: internete açarken HTTPS şarttır, düz HTTP'de giriş çalışmaz. Yerelde `http://127.0.0.1` Chrome ve Firefox'ta çalışır, Safari'de çalışmaz. Sunucunun önünde tek bir ters proxy varsa `PROXY=1` ver; hız sınırı istemci IP'sini proxy'nin `X-Forwarded-For` başlığından okur. Proxy yoksa `PROXY` verme, başlık taklit edilebilir.
 
 ## Yapı
 
