@@ -73,6 +73,12 @@ function createServer(dbFile = path.join(__dirname, 'data', 'fitness.db')) {
     throw new HttpError(400, 'Geçersiz geri bildirim');
   }
 
+  function cleanMail(x) {
+    const mail = typeof x === 'string' ? x.trim().toLowerCase() : '';
+    if (mail.length > 254) throw new HttpError(400, 'E-posta çok uzun');   // kayıttaki regex uzun girdide karesel yavaşlar
+    return mail;
+  }
+
   // ---- parola ve oturum ----
   const hashPw = pw => { const salt = crypto.randomBytes(16); return salt.toString('hex') + ':' + crypto.scryptSync(pw, salt, 64).toString('hex'); };
   const checkPw = (pw, stored) => {
@@ -94,19 +100,23 @@ function createServer(dbFile = path.join(__dirname, 'data', 'fitness.db')) {
     return s ? q.userById.get(s.kullanici_id) : null;
   };
 
-  // shortcut: bellekte, süreç yeniden başlayınca sıfırlanır ve proxy arkasında IP hepsi aynı görünür; çok sunuculu yayında paylaşılan depo gerekir
+  // shortcut: bellekte, süreç yeniden başlayınca sıfırlanır; çok sunuculu yayında paylaşılan depo gerekir
   const buckets = new Map();
   const tooMany = (key, max) => { const b = buckets.get(key); return !!b && b.reset > Date.now() && b.n >= max; };
-  const hit = (key, windowMs) => { const b = buckets.get(key); if (b && b.reset > Date.now()) b.n++; else buckets.set(key, { n: 1, reset: Date.now() + windowMs }); };
+  const hit = (key, windowMs) => {
+    const now = Date.now();
+    for (const [k, b] of buckets) if (b.reset <= now) buckets.delete(k);
+    const b = buckets.get(key); if (b) b.n++; else buckets.set(key, { n: 1, reset: now + windowMs });
+  };
   const DUMMY = hashPw('zamanlama-icin-sahte-parola');
-  const ip = req => req.socket.remoteAddress || '?';
+  // PROXY yalnızca tek bir güvenilir proxy arkasında açılmalı: son X-Forwarded-For değerini o proxy yazar, öncekiler sahte olabilir.
+  const ip = req => (process.env.PROXY && (req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress || '?';
 
   class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
   const SEC = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' };
   const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'";
   const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', ...SEC }); res.end(JSON.stringify(body)); };
   const readJson = req => new Promise((resolve, reject) => {
-    if (!/^application\/json/.test(req.headers['content-type'] || '')) return reject(new HttpError(415, 'JSON bekleniyor'));
     let n = 0; const chunks = [];
     req.on('data', c => { n += c.length; if (n > 1e6) { reject(new HttpError(413, 'Çok büyük')); req.destroy(); } else chunks.push(c); });
     req.on('end', () => { let o; try { o = JSON.parse(Buffer.concat(chunks).toString() || '{}'); } catch { return reject(new HttpError(400, 'Geçersiz JSON')); }
@@ -120,7 +130,7 @@ function createServer(dbFile = path.join(__dirname, 'data', 'fitness.db')) {
       const { eposta, parola } = await readJson(req);
       if (tooMany('kayit:' + ip(req), 10)) throw new HttpError(429, 'Çok fazla deneme, sonra tekrar dene');
       hit('kayit:' + ip(req), 3600e3);
-      const mail = String(eposta || '').trim().toLowerCase();
+      const mail = cleanMail(eposta);
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail) || typeof parola !== 'string' || parola.length < 8) throw new HttpError(400, 'Geçerli e-posta ve en az 8 karakterlik parola gerekli');
       if (q.userByEmail.get(mail)) throw new HttpError(409, 'Bu e-posta zaten kayıtlı');
       const id = Number(q.addUser.run(mail, hashPw(parola)).lastInsertRowid);
@@ -129,10 +139,13 @@ function createServer(dbFile = path.join(__dirname, 'data', 'fitness.db')) {
     },
     'POST /api/giris': async (req, res) => {
       const { eposta, parola } = await readJson(req);
-      if (tooMany('giris:' + ip(req), 10)) throw new HttpError(429, 'Çok fazla deneme, 15 dakika sonra tekrar dene');
-      const u = q.userByEmail.get(String(eposta || '').trim().toLowerCase());
+      const mail = cleanMail(eposta), addr = ip(req);
+      // aynı IP'den tek hesaba, IP'nin toplamına ve hesaba tüm IP'lerden gelen yanlış denemeler
+      const limits = [['giris:' + addr + ' ' + mail, 10], ['giris:' + addr, 50], ['hesap:' + mail, 50]];
+      if (limits.some(([key, max]) => tooMany(key, max))) throw new HttpError(429, 'Çok fazla deneme, 15 dakika sonra tekrar dene');
+      const u = q.userByEmail.get(mail);
       const ok = checkPw(typeof parola === 'string' ? parola : '', u ? u.parola : DUMMY);   // kullanıcı yokken de aynı süre harcanır
-      if (!u || !ok) { hit('giris:' + ip(req), 900e3); throw new HttpError(401, 'E-posta veya parola hatalı'); }
+      if (!u || !ok) { limits.forEach(([key]) => hit(key, 900e3)); throw new HttpError(401, 'E-posta veya parola hatalı'); }
       startSession(res, u.id);
       send(res, 200, { eposta: u.eposta, kredi: u.kredi });
     },
@@ -194,6 +207,8 @@ function createServer(dbFile = path.join(__dirname, 'data', 'fitness.db')) {
       }
       const h = routes[key];
       if (!h) throw new HttpError(404, 'Bulunamadı');
+      // CSRF: başka kaynaktan JSON türü ön kontrol (CORS) gerektirir; gövdesiz uç noktalar da korunsun diye burada
+      if (req.method !== 'GET' && !/^application\/json/.test(req.headers['content-type'] || '')) throw new HttpError(415, 'JSON bekleniyor');
       const u = open.has(key) ? null : currentUser(req);
       if (!open.has(key) && !u) throw new HttpError(401, 'Giriş gerekli');
       await h(req, res, u);

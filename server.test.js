@@ -12,7 +12,7 @@ async function boot() {
     const sc = r.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
     return { status: r.status, body: await r.json().catch(() => null) };
   };
-  return { server, call, clear: () => { cookie = ''; } };
+  return { server, call, cookie: () => cookie, clear: () => { cookie = ''; } };
 }
 const profile = { lvl: 1, goal: 'gain', days: 3, eq: 1, limits: ['bel', 'ayakta ağır'] };
 
@@ -108,4 +108,51 @@ test('giriş denemeleri sınırlanır ve güvenlik başlıkları vardır', async
     assert.match(r.headers.get('content-security-policy'), /default-src 'self'/);
     assert.equal(r.headers.get('x-frame-options'), 'DENY');
   } finally { server.close(); }
+});
+
+test('aşırı uzun e-posta sunucuyu kilitlemez', async () => {
+  const { server, call } = await boot();
+  try {
+    const eposta = 'a@' + '.'.repeat(100000) + '@', t = Date.now();
+    assert.equal((await call('POST', '/api/kayit', { eposta, parola: 'uzunparola1' })).status, 400);
+    assert.equal((await call('POST', '/api/giris', { eposta, parola: 'uzunparola1' })).status, 400);
+    assert.ok(Date.now() - t < 1000);
+  } finally { server.close(); }
+});
+
+test('JSON olmayan POST reddedilir, plan silinmez', async () => {
+  const { server, call, cookie } = await boot();
+  try {
+    await call('POST', '/api/kayit', { eposta: 'a@b.co', parola: 'uzunparola1' });
+    await call('POST', '/api/plan', { profile });
+    for (const path of ['/api/sifirla', '/api/hafta/sonraki', '/api/cikis'])
+      for (const type of ['application/x-www-form-urlencoded', 'text/plain'])
+        assert.equal((await fetch(`http://127.0.0.1:${server.address().port}${path}`, { method: 'POST', headers: { 'Content-Type': type, Cookie: cookie() }, body: 'x=1' })).status, 415);
+    assert.ok((await call('GET', '/api/durum')).body.S);
+    assert.equal((await call('POST', '/api/sifirla')).status, 200);
+    assert.equal((await call('GET', '/api/durum')).body.S, null);
+  } finally { server.close(); }
+});
+
+test('giriş sınırı hesap ve IP bazında ayrı işler', async () => {
+  const { server, call } = await boot();
+  const login = async (eposta, parola, xff) => (await fetch(`http://127.0.0.1:${server.address().port}/api/giris`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': xff }, body: JSON.stringify({ eposta, parola }) })).status;
+  const old = process.env.PROXY;
+  try {
+    await call('POST', '/api/kayit', { eposta: 'a@b.co', parola: 'uzunparola1' });
+    await call('POST', '/api/kayit', { eposta: 'c@d.co', parola: 'uzunparola2' });
+    // PROXY yokken başlık yok sayılır: IP değiştirmiş gibi yapmak sınırı aşmaz
+    delete process.env.PROXY;
+    for (let k = 0; k < 10; k++) assert.equal(await login('a@b.co', 'yanlis', '1.1.1.' + k), 401);
+    assert.equal(await login('a@b.co', 'uzunparola1', '1.1.1.99'), 429);
+    assert.equal(await login('c@d.co', 'uzunparola2', '1.1.1.99'), 200);   // diğer hesap etkilenmez
+    // PROXY varken son değer geçerli; tek hesaba birçok IP'den deneme 50'de durur (10'u yukarıda)
+    process.env.PROXY = '1';
+    assert.equal(await login('a@b.co', 'uzunparola1', '9.9.9.9, 2.2.2.0'), 200);
+    for (let k = 0; k < 40; k++) assert.equal(await login('a@b.co', 'yanlis', `9.9.9.${k}, 2.2.2.${k % 4}`), 401);
+    assert.equal(await login('a@b.co', 'uzunparola1', '3.3.3.3'), 429);
+    // tek IP'den farklı hesaplara deneme de 50'de durur
+    for (let k = 0; k < 50; k++) assert.equal(await login(`yok${k}@b.co`, 'yanlis', '4.4.4.4'), 401);
+    assert.equal(await login('c@d.co', 'uzunparola2', '4.4.4.4'), 429);
+  } finally { if (old === undefined) delete process.env.PROXY; else process.env.PROXY = old; server.close(); }
 });

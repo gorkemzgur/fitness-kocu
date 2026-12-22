@@ -21,6 +21,8 @@ Sonra http://127.0.0.1:3000 adresini aç. Test için:
 node --test server.test.js
 ```
 
+İnternete açarken HTTPS arkasında `HTTPS=1` (çereze `Secure` ekler) ver. Sunucunun önünde tek bir ters proxy varsa `PROXY=1` de ver; hız sınırı istemci IP'sini proxy'nin `X-Forwarded-For` başlığından okur. Proxy yoksa `PROXY` verme, başlık taklit edilebilir.
+
 ## Yapı
 
 - `engine.js`: plan üretimi, kısıt filtresi, doğrulama (tarayıcı ve sunucu ortak kullanır)
@@ -30,5 +32,5 @@ node --test server.test.js
 ## Sınırlar
 
 - `llm.plan` ve `llm.revise` şu an kural motorunu saran sahte bir model; gerçek Claude çağrısı henüz yok
-- HTTPS, hız sınırı, e-posta doğrulama ve parola sıfırlama yok; yalnızca yerel kullanıma uygun
+- HTTPS, e-posta doğrulama ve parola sıfırlama yok, hız sınırı bellekte tutulur; yalnızca yerel kullanıma uygun
 - Kısıt filtreleri basit etiket eşlemesidir, tıbbi tavsiye değildir
